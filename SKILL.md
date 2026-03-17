@@ -408,6 +408,93 @@ const txb = await sdk.trade.swapWithPartner({
 
 Position (NFT) management and analytics. `sdk.position` replaces the deprecated `sdk.nft`.
 
+### getPositionsByOwner (via SuiClient)
+
+The SDK does not provide a built-in method to list all positions by owner address. Instead, use `sdk.provider.getOwnedObjects` to query `TurbosPositionNFT` objects, then batch-fetch position details. This is the pattern used by Turbos' own frontend:
+
+```typescript
+import { unstable_getObjectFields, unstable_getObjectId, type NFT } from 'turbos-clmm-sdk';
+import type { PaginatedObjectsResponse } from '@mysten/sui/client';
+
+interface PositionInfo extends NFT.PositionField {
+  nftId: string;
+  positionId: string;
+  poolId: string;
+  tickLower: number;
+  tickUpper: number;
+  objectId: string;
+}
+
+async function getPositionsByOwner(
+  sdk: TurbosSdk,
+  ownerAddress: string,
+): Promise<PositionInfo[]> {
+  const contract = await sdk.contract.getConfig();
+
+  // Step 1: Paginate through all TurbosPositionNFT objects owned by the address
+  const nfts: { nftId: string; positionId: string; poolId: string }[] = [];
+  let cursor: string | null | undefined;
+  let page: PaginatedObjectsResponse;
+  do {
+    page = await sdk.provider.getOwnedObjects({
+      owner: ownerAddress,
+      options: { showContent: true, showOwner: true },
+      cursor,
+      filter: {
+        StructType: `${contract.PackageIdOriginal}::position_nft::TurbosPositionNFT`,
+      },
+    });
+    page.data.forEach((item) => {
+      const nftId = unstable_getObjectId(item);
+      const fields = unstable_getObjectFields(item) as {
+        position_id: string;
+        pool_id: string;
+      };
+      if (fields.position_id && fields.pool_id) {
+        nfts.push({ nftId, positionId: fields.position_id, poolId: fields.pool_id });
+      }
+    });
+    cursor = page.nextCursor;
+  } while (page.hasNextPage);
+
+  if (nfts.length === 0) return [];
+
+  // Step 2: Batch fetch position details (max 50 per call)
+  const batchSize = 50;
+  const batches: Promise<any[]>[] = [];
+  for (let i = 0; i < nfts.length; i += batchSize) {
+    batches.push(
+      sdk.provider.multiGetObjects({
+        ids: nfts.slice(i, i + batchSize).map((n) => n.positionId),
+        options: { showContent: true },
+      }),
+    );
+  }
+
+  const allResults = (await Promise.all(batches)).flat();
+
+  // Step 3: Parse position fields
+  return allResults.map((obj): PositionInfo => {
+    const objectId = unstable_getObjectId(obj);
+    const fields = unstable_getObjectFields(obj) as unknown as NFT.PositionField;
+    const nft = nfts.find((n) => n.positionId === objectId)!;
+    return {
+      ...fields,
+      ...nft,
+      objectId,
+      tickLower: sdk.math.bitsToNumber(fields.tick_lower_index.fields.bits),
+      tickUpper: sdk.math.bitsToNumber(fields.tick_upper_index.fields.bits),
+    };
+  });
+}
+```
+
+**Key details:**
+- NFT struct type filter: `{PackageIdOriginal}::position_nft::TurbosPositionNFT`
+- Each NFT has `position_id` and `pool_id` fields linking to the actual position data
+- Burned/locked positions use a different struct: `{PackageId}::position_manager::TurbosPositionBurnNFT`, with pool ID nested at `position_nft.fields.pool_id`
+- Use `sdk.math.bitsToNumber(tick_index.fields.bits)` to convert tick index from on-chain I32 format
+
 ### getFields
 
 ```typescript
