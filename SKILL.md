@@ -1,3 +1,12 @@
+---
+name: turbos
+description: Integrate the Turbos Finance CLMM SDK on Sui for pools, swaps, positions, fees, and liquidity workflows. Use when building or analyzing apps that interact with Turbos Finance concentrated liquidity pools.
+version: 0.1.0
+metadata:
+  openclaw:
+    homepage: https://github.com/turbos-finance/turbos-skills
+---
+
 # Turbos Finance CLMM SDK - Integration Guide
 
 Turbos Finance is a Concentrated Liquidity Market Maker (CLMM) DEX on Sui. This guide covers the `turbos-clmm-sdk` package for building DeFi applications.
