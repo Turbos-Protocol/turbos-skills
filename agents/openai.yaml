@@ -1,0 +1,7 @@
+interface:
+  display_name: "Turbos CLMM SDK"
+  short_description: "Build and migrate Turbos CLMM integrations on Sui"
+  default_prompt: "Use $turbos-skills to build or update this Turbos CLMM SDK integration."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,52 @@
+{
+  "skill": "turbos-skills",
+  "cases": [
+    {
+      "id": "fresh-swap-v4",
+      "prompt": "Use turbos-clmm-sdk 4.x to quote and build an exact-input SUI swap through one Turbos pool.",
+      "expectations": [
+        "Uses SuiGrpcClient or the SDK default gRPC client",
+        "Uses computeSwapResult before swap",
+        "Reads tick_current_index.bits without a fields wrapper",
+        "Does not sign or execute without explicit authorization"
+      ]
+    },
+    {
+      "id": "migrate-sui-v1",
+      "prompt": "Upgrade this Turbos SDK 3.x integration from SuiClient and getOwnedObjects to SDK 4.x.",
+      "expectations": [
+        "Requires Node.js 22, ESM, and @mysten/sui 2.20 or newer",
+        "Replaces SuiClient with a ClientWithCoreApi-compatible client",
+        "Uses provider.core.listOwnedObjects and BCS parsing",
+        "Replaces sdk.nft with sdk.position"
+      ]
+    },
+    {
+      "id": "owned-positions",
+      "prompt": "List every Turbos position NFT owned by an address and return its tick range.",
+      "expectations": [
+        "Paginates listOwnedObjects",
+        "Uses bcsSchema.TurbosPositionNFT with unstable_parseObjectFields",
+        "Uses sdk.position.getPositionFields",
+        "Converts tick index from the direct bits property"
+      ]
+    },
+    {
+      "id": "remove-liquidity",
+      "prompt": "Build a transaction that closes a Turbos position and collects fees and rewards.",
+      "expectations": [
+        "Uses removeLiquidity with current quoted amounts",
+        "Validates pool, NFT, tick range, and reward amounts",
+        "Separates transaction construction from execution",
+        "Requires authorization before signing"
+      ]
+    },
+    {
+      "id": "unrelated-sui-move",
+      "prompt": "Write a generic Sui Move NFT contract with no Turbos integration.",
+      "expectations": [
+        "Does not activate this skill"
+      ]
+    }
+  ]
+}

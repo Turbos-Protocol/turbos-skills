@@ -1,0 +1,12 @@
+{
+  "name": "turbos-skills",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node scripts/validate-skill.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
